@@ -1,87 +1,204 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <!-- <link rel="stylesheet" type="text/css" href="./resources/css/normalize.css"> --> -->
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css"
-        integrity="sha384-Vkoo8x4CGsO3+Hhxv8T/Q5PaXtkKtu6ug5TOeNV6gBiFeWPGFN9MuhOf23Q9Ifjh" crossorigin="anonymous">
-    <!-- <link rel="stylesheet" href="text/css" href="./resources/css/normalize.css"> --> -->
-    <!-- <link rel="stylesheet" type="text/css" href="./resources/css/style.css"> --> -->
-    <title>Coding Quiz</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A timed coding quiz with shuffled questions, instant feedback, and a saved high-score board.">
+<meta name="theme-color" content="#1b1035">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coding Quiz">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%237c3aed'/%3E%3Ctext x='50' y='68' font-size='56' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3E?%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%237c3aed'/%3E%3Ctext x='50' y='68' font-size='56' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'%3E?%3C/text%3E%3C/svg%3E">
+<title>Coding Quiz Challenge</title>
+<style>
+:root{--ink:#1e1b2e;--muted:#5b5670;--accent:#7c3aed;--accent2:#06b6d4;--good:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);min-height:100dvh;background:radial-gradient(900px 500px at 15% -10%,#7c3aed66,transparent 60%),radial-gradient(800px 500px at 110% 10%,#06b6d455,transparent 55%),linear-gradient(160deg,#1b1035,#2a1454 55%,#0f2a4a);padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px;border-radius:8px}
+.wrap{max-width:680px;margin:0 auto}
+header.top{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#fff;margin:8px 0 18px}
+.brand{font-weight:800;font-size:1.05rem}.brand span{color:#a5f3fc}
+.top button{background:#ffffff1f;color:#fff;border:1px solid #ffffff40;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer}
+.card{background:#fff;border-radius:20px;padding:28px 24px;box-shadow:0 24px 60px #00000055}
+h1{margin:0 0 10px;font-size:clamp(1.7rem,6vw,2.4rem);line-height:1.1}
+.lede{color:var(--muted);line-height:1.55;margin:0 0 18px}
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 22px}
+.rules div{background:#f4f1ff;border:1px solid #e4dcff;border-radius:14px;padding:12px;text-align:center}
+.rules b{display:block;font-size:1.25rem;color:var(--accent)}.rules span{font-size:.8rem;color:var(--muted)}
+.btn{display:inline-block;background:linear-gradient(90deg,var(--accent),#9333ea);color:#fff;border:0;border-radius:999px;padding:14px 28px;font-size:1.05rem;font-weight:700;cursor:pointer;box-shadow:0 10px 24px #7c3aed55}
+.btn.secondary{background:#eef2ff;color:var(--accent);box-shadow:none;border:1px solid #ddd6fe}
+.btn.danger{background:#fef2f2;color:var(--bad);box-shadow:none;border:1px solid #fecaca}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;font-weight:700}
+.timer{font-variant-numeric:tabular-nums;background:#1b1035;color:#fff;border-radius:999px;padding:6px 14px}
+.timer.low{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.65}}
+.progress{height:10px;background:#ece9f7;border-radius:999px;overflow:hidden;margin-bottom:20px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .35s ease}
+.qcount{color:var(--muted);font-size:.9rem;margin:0 0 6px;min-height:1.2em}
+h2.question{margin:0 0 18px;font-size:clamp(1.25rem,4.5vw,1.6rem);line-height:1.3}
+.choices{display:grid;gap:10px}
+.choice{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:#faf9ff;border:2px solid #e4dcff;border-radius:14px;padding:14px 16px;font-size:1rem;cursor:pointer;color:var(--ink)}
+.choice:hover{border-color:var(--accent)}
+.choice .key{flex:0 0 auto;width:28px;height:28px;border-radius:8px;background:#ede9fe;color:var(--accent);font-weight:800;display:grid;place-items:center;font-size:.85rem}
+.choice.correct{background:#f0fdf4;border-color:var(--good)}.choice.correct .key{background:var(--good);color:#fff}
+.choice.wrong{background:#fef2f2;border-color:var(--bad)}.choice.wrong .key{background:var(--bad);color:#fff}
+.choice:disabled{cursor:default}
+.feedback{min-height:28px;margin:16px 0 0;font-weight:700}
+.feedback.good{color:var(--good)}.feedback.bad{color:var(--bad)}
+.scorebig{font-size:3rem;font-weight:900;color:var(--accent);margin:6px 0}
+.review{display:grid;gap:10px;margin:18px 0}
+.review div{border:1px solid #ece9f7;border-radius:14px;padding:12px 14px;background:#faf9ff}
+.review b{display:block;margin-bottom:4px}
+.review .ok{color:var(--good);font-weight:700}.review .no{color:var(--bad);font-weight:700}
+.review p{margin:2px 0;color:var(--muted);font-size:.92rem}
+form.save{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+form.save input{flex:1 1 160px;padding:13px 16px;border:2px solid #e4dcff;border-radius:999px;font-size:1rem;text-transform:uppercase}
+ol.scores{margin:10px 0 20px;padding-left:24px;line-height:1.9}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+[hidden]{display:none!important}
+footer{color:#cfc8ee;text-align:center;font-size:.85rem;margin-top:18px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-
 <body>
-    <div class="container">
-        <!-- Top fixed header (highscores and timer) -->
-        <header class="row">
-            <div class="col-md-6" id="Highscores">
-                <a href="./highScore.html">View Highscores</a>
-            </div>
-            <div class="col-md-6" id="timer">
-                Time: <span id="time">0</span>
-            </div>
-
-        </header>
-
-        <!-- Coding Challenge Title -->
-        <section id="title-section" class="show">
-            <div class="row">
-                <div class="col-md-12">
-                    <h1>Coding Quiz Challenge</h1>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-12">
-                    <p>Try and answer the following code-related questions within the time limit of 120 seconds. Keep in mind that
-                        incorrect answers will penalize your score by 10 seconds!</p>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-12">
-                    <button id="startButton">Start Quiz</button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Coding questions -->
-        <section id="quiz-section" class="hide">
-            <div class="row">
-                <div class="col-md-12 questions">
-                    <h3 id="question-title"></h3>
-                </div>
-            </div>
-            <div class="row">
-                <div class="col-md-12" id="choices"></div>
-                <div id="feedback" class="feedback hide"></div>
-            </div>
-        </section>
-
-        <!-- High Score section -->
-        <section id="highscore-section" class="hide">
-            <div class="row">
-                <div id="high-score" class="col-md-12">
-                    <h2>All done!</h2>
-                    <h3>Your final score is <span id="final-score">0</span></h3>
-                    <label for="initials-area">Enter initials:</label>
-                    <input type="text" name="initials-area" maxlength="4" id="initials">
-                    <button id="submit-button" type="submit">Submit</button>
-                </div>
-            </div>
-        </section>
-
-        <script type="text/javascript" src="./questions.js"></script>
-        <script type="text/javascript" src="./script.js"></script>
-        <script type="text/javascript" src="./scores.js"></script>  -->
-
+<div class="wrap">
+<header class="top"><div class="brand">Coding <span>Quiz</span></div><button type="button" id="viewScoresBtn">High scores</button></header>
+<main>
+<section class="card" id="startScreen" aria-labelledby="title">
+<h1 id="title">Coding Quiz Challenge</h1>
+<p class="lede">Try to answer the following code-related questions within the time limit. Keep in mind that incorrect answers will penalize your score by 10 seconds!</p>
+<div class="rules" aria-label="Quiz rules"><div><b>5</b><span>questions</span></div><div><b>120s</b><span>on the clock</span></div><div><b>−10s</b><span>per wrong answer</span></div></div>
+<button class="btn" type="button" id="startBtn">Start quiz</button>
+<p class="lede" style="margin-top:16px">Tip: press <b>1–4</b> or <b>A–D</b> to answer with your keyboard.</p>
+</section>
+<section class="card" id="quizScreen" hidden aria-labelledby="questionTitle">
+<div class="hud"><span id="counter">Question 1 of 5</span><span class="timer" id="timer" role="timer" aria-label="Time remaining">120s</span></div>
+<div class="progress" aria-hidden="true"><i id="progressBar"></i></div>
+<p class="qcount" id="streak"></p>
+<h2 class="question" id="questionTitle"></h2>
+<div class="choices" id="choices" role="group" aria-label="Answer choices"></div>
+<p class="feedback" id="feedback" aria-live="polite"></p>
+</section>
+<section class="card" id="endScreen" hidden aria-labelledby="endTitle">
+<h1 id="endTitle">All done!</h1>
+<p class="lede" style="margin-bottom:0">Your final score is</p>
+<div class="scorebig" id="finalScore">0</div>
+<p class="lede" id="scoreNote"></p>
+<form class="save" id="saveForm"><input id="initials" maxlength="10" placeholder="Your initials" autocomplete="off" aria-label="Your initials"><button class="btn" type="submit">Save score</button></form>
+<h2>Review your answers</h2>
+<div class="review" id="review"></div>
+<div class="actions"><button class="btn" type="button" id="againBtn">Play again</button><button class="btn secondary" type="button" id="scoresBtn2">High scores</button></div>
+</section>
+<section class="card" id="scoresScreen" hidden aria-labelledby="scoresTitle">
+<h1 id="scoresTitle">High scores</h1>
+<ol class="scores" id="scoresList"></ol>
+<p class="lede" id="noScores" hidden>No scores yet — be the first on the board.</p>
+<div class="actions"><button class="btn" type="button" id="backBtn">Back</button><button class="btn danger" type="button" id="clearScoresBtn">Clear scores</button></div>
+</section>
+</main>
+<footer>Built by John Elmore · Enhanced visual refresh</footer>
+</div>
+<script>
+"use strict";
+var QUESTIONS=[
+ {title:"Commonly used data types DO NOT include:",choices:["quotes","alerts","booleans","numbers"],answer:"alerts"},
+ {title:"The condition in an if / else statement is enclosed within _____.",choices:["parentheses","strings","curly brackets","square brackets"],answer:"parentheses"},
+ {title:"What JavaScript method can we use to select an HTML element?",choices:["document.querySelector()","document.getElementChild","document.getElementById","Both 1 and 3"],answer:"Both 1 and 3"},
+ {title:"What HTML tag is NOT included in the HEAD tag?",choices:["link","body","title","header"],answer:"header"},
+ {title:"What attribute is used in HTML to decorate content?",choices:["css","title","src","style"],answer:"style"}
+];
+var TIME_LIMIT=120,PENALTY=10,KEY="coding-quiz-highscores";
+var $=function(id){return document.getElementById(id)};
+var screens=["startScreen","quizScreen","endScreen","scoresScreen"];
+var order=[],idx=0,timeLeft=TIME_LIMIT,timerId=null,answers=[],locked=false,lastScreen="startScreen";
+function show(id){screens.forEach(function(s){$(s).hidden=s!==id});if(id!=="scoresScreen")lastScreen=id;window.scrollTo(0,0)}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function start(){
+ order=shuffle(QUESTIONS).map(function(q){return{title:q.title,answer:q.answer,choices:shuffle(q.choices)}});
+ idx=0;timeLeft=TIME_LIMIT;answers=[];locked=false;
+ show("quizScreen");renderTimer();renderQuestion();
+ clearInterval(timerId);
+ timerId=setInterval(function(){timeLeft--;renderTimer();if(timeLeft<=0)finish()},1000);
+}
+function renderTimer(){var t=$("timer");t.textContent=Math.max(0,timeLeft)+"s";t.classList.toggle("low",timeLeft<=15)}
+function renderQuestion(){
+ locked=false;var q=order[idx];
+ $("counter").textContent="Question "+(idx+1)+" of "+order.length;
+ $("progressBar").style.width=(idx/order.length*100)+"%";
+ var correct=answers.filter(function(a){return a.correct}).length;
+ $("streak").textContent=answers.length?correct+" correct so far":"";
+ $("questionTitle").textContent=q.title;
+ $("feedback").textContent="";$("feedback").className="feedback";
+ var box=$("choices");box.innerHTML="";
+ q.choices.forEach(function(choice,i){
+  var b=document.createElement("button");b.type="button";b.className="choice";
+  b.innerHTML='<span class="key" aria-hidden="true">'+"ABCD"[i]+"</span><span></span>";
+  b.lastChild.textContent=choice;
+  b.setAttribute("aria-label","Choice "+"ABCD"[i]+": "+choice);
+  b.addEventListener("click",function(){answer(choice,b)});
+  box.appendChild(b);
+ });
+ var first=box.querySelector("button");if(first)first.focus({preventScroll:true});
+}
+function answer(choice,btn){
+ if(locked)return;locked=true;
+ var q=order[idx],correct=choice===q.answer;
+ answers.push({title:q.title,picked:choice,answer:q.answer,correct:correct});
+ $("choices").querySelectorAll("button").forEach(function(b){
+  b.disabled=true;
+  if(b.lastChild.textContent===q.answer)b.classList.add("correct");
+  else if(b===btn)b.classList.add("wrong");
+ });
+ var fb=$("feedback");
+ if(correct){fb.textContent="Correct! Nice work.";fb.className="feedback good"}
+ else{timeLeft=Math.max(0,timeLeft-PENALTY);renderTimer();fb.textContent="Wrong — −"+PENALTY+"s. The answer was: "+q.answer;fb.className="feedback bad"}
+ $("progressBar").style.width=((idx+1)/order.length*100)+"%";
+ setTimeout(function(){if(timeLeft<=0){finish();return}idx++;if(idx>=order.length)finish();else renderQuestion()},correct?750:1400);
+}
+function finish(){
+ clearInterval(timerId);
+ var correct=answers.filter(function(a){return a.correct}).length;
+ var score=Math.max(0,timeLeft);
+ $("finalScore").textContent=score;
+ $("scoreNote").textContent="You answered "+correct+" of "+order.length+" correctly with "+score+" seconds to spare.";
+ var review=$("review");review.innerHTML="";
+ answers.forEach(function(a){
+  var d=document.createElement("div"),head=document.createElement("b"),p=document.createElement("p");
+  head.textContent=a.title;d.appendChild(head);
+  p.innerHTML=a.correct?'<span class="ok">Correct</span> — ':'<span class="no">Your answer: </span>';
+  p.appendChild(document.createTextNode(a.correct?a.answer:a.picked+" · Correct answer: "+a.answer));
+  d.appendChild(p);review.appendChild(d);
+ });
+ show("endScreen");
+}
+function getScores(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function renderScores(){
+ var scores=getScores().sort(function(a,b){return b.score-a.score}).slice(0,10);
+ var list=$("scoresList");list.innerHTML="";
+ scores.forEach(function(s){var li=document.createElement("li");li.textContent=s.initials+" — "+s.score+" pts";list.appendChild(li)});
+ $("noScores").hidden=scores.length>0;
+}
+function openScores(){renderScores();show("scoresScreen")}
+$("startBtn").addEventListener("click",start);
+$("againBtn").addEventListener("click",start);
+$("viewScoresBtn").addEventListener("click",openScores);
+$("scoresBtn2").addEventListener("click",openScores);
+$("backBtn").addEventListener("click",function(){show(lastScreen)});
+$("clearScoresBtn").addEventListener("click",function(){localStorage.removeItem(KEY);renderScores()});
+$("saveForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ var scores=getScores();
+ scores.push({initials:($("initials").value.trim().toUpperCase()||"YOU"),score:Math.max(0,timeLeft),date:new Date().toISOString()});
+ localStorage.setItem(KEY,JSON.stringify(scores));$("initials").value="";openScores();
+});
+document.addEventListener("keydown",function(e){
+ if($("quizScreen").hidden||locked)return;
+ var map={"1":0,"2":1,"3":2,"4":3,"a":0,"b":1,"c":2,"d":3},i=map[e.key.toLowerCase()];
+ if(i===undefined)return;
+ var buttons=$("choices").querySelectorAll("button");
+ if(buttons[i])buttons[i].click();
+});
+</script>
 </body>
-
 </html>
-
-<!-- references -->
-<!-- Udemy --> 
-<!-- JavaScript for Beginners Learn by Doing Practical Exercises-->
-<!-- JavaScript - The Complete Guide 2023 (Beginner + Advanced)-->
-<!-- https://github.com/leolopez10/code-quiz -->

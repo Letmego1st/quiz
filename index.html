@@ -57,13 +57,14 @@ form.save input{flex:1 1 160px;padding:13px 16px;border:2px solid #e4dcff;border
 ol.scores{margin:10px 0 20px;padding-left:24px;line-height:1.9}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 [hidden]{display:none!important}
+.top button[aria-pressed="false"]{opacity:.65}
 footer{color:#cfc8ee;text-align:center;font-size:.85rem;margin-top:18px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="top"><div class="brand">Coding <span>Quiz</span></div><button type="button" id="viewScoresBtn">High scores</button></header>
+<header class="top"><div class="brand">Coding <span>Quiz</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" id="soundBtn" aria-pressed="true" aria-label="Sound is on. Turn sound off">Sound: On</button><button type="button" id="viewScoresBtn">High scores</button></div></header>
 <main>
 <section class="card" id="startScreen" aria-labelledby="title">
 <h1 id="title">Coding Quiz Challenge</h1>
@@ -112,14 +113,60 @@ var TIME_LIMIT=120,PENALTY=10,KEY="coding-quiz-highscores";
 var $=function(id){return document.getElementById(id)};
 var screens=["startScreen","quizScreen","endScreen","scoresScreen"];
 var order=[],idx=0,timeLeft=TIME_LIMIT,timerId=null,answers=[],locked=false,lastScreen="startScreen";
+
+var SOUND_KEY="coding-quiz-sound",soundOn=true,audioCtx=null,finished=false;
+try{soundOn=localStorage.getItem(SOUND_KEY)!=="off"}catch(e){}
+function ensureAudio(){
+ if(!soundOn)return null;
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return null;
+  if(!audioCtx)audioCtx=new AC();
+  if(audioCtx.state==="suspended")audioCtx.resume();
+  return audioCtx;
+ }catch(e){return null}
+}
+function tone(freq,dur,delay,type,vol,slideTo){
+ var ctx=ensureAudio();if(!ctx)return;
+ try{
+  var t=ctx.currentTime+(delay||0),osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type=type||"sine";osc.frequency.setValueAtTime(freq,t);
+  if(slideTo)osc.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+  gain.gain.setValueAtTime(0.0001,t);
+  gain.gain.exponentialRampToValueAtTime(vol||0.06,t+0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.start(t);osc.stop(t+dur+0.05);
+ }catch(e){}
+}
+function playSound(name){
+ if(!soundOn)return;
+ try{
+  if(name==="click")tone(620,0.06,0,"triangle",0.035);
+  else if(name==="start"){tone(523,0.14,0,"triangle",0.07);tone(659,0.14,0.1,"triangle",0.07);tone(784,0.22,0.2,"triangle",0.08)}
+  else if(name==="correct"){tone(784,0.14,0.04,"sine",0.08);tone(988,0.16,0.14,"sine",0.08);tone(1175,0.24,0.24,"sine",0.07)}
+  else if(name==="wrong"){tone(220,0.28,0.04,"sawtooth",0.045,150);tone(110,0.3,0.04,"triangle",0.06,82)}
+  else if(name==="penalty"){tone(392,0.12,0.34,"square",0.03);tone(311,0.12,0.46,"square",0.03);tone(233,0.2,0.58,"square",0.03)}
+  else if(name==="tick")tone(1050,0.045,0,"square",0.028);
+  else if(name==="finish"){tone(523,0.18,0,"triangle",0.08);tone(659,0.18,0.14,"triangle",0.08);tone(784,0.18,0.28,"triangle",0.08);tone(1047,0.42,0.42,"triangle",0.09)}
+  else if(name==="highscore"){tone(880,0.16,0.85,"sine",0.08);tone(1175,0.16,0.99,"sine",0.08);tone(1568,0.34,1.13,"sine",0.075)}
+ }catch(e){}
+}
+function renderSoundBtn(){
+ var b=$("soundBtn");if(!b)return;
+ b.textContent=soundOn?"Sound: On":"Sound: Off";
+ b.setAttribute("aria-pressed",soundOn?"true":"false");
+ b.setAttribute("aria-label",soundOn?"Sound is on. Turn sound off":"Sound is off. Turn sound on");
+}
 function show(id){screens.forEach(function(s){$(s).hidden=s!==id});if(id!=="scoresScreen")lastScreen=id;window.scrollTo(0,0)}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function start(){
  order=shuffle(QUESTIONS).map(function(q){return{title:q.title,answer:q.answer,choices:shuffle(q.choices)}});
- idx=0;timeLeft=TIME_LIMIT;answers=[];locked=false;
+ idx=0;timeLeft=TIME_LIMIT;answers=[];locked=false;finished=false;
+ playSound("start");
  show("quizScreen");renderTimer();renderQuestion();
  clearInterval(timerId);
- timerId=setInterval(function(){timeLeft--;renderTimer();if(timeLeft<=0)finish()},1000);
+ timerId=setInterval(function(){timeLeft--;renderTimer();if(timeLeft>0&&timeLeft<=10)playSound("tick");if(timeLeft<=0)finish()},1000);
 }
 function renderTimer(){var t=$("timer");t.textContent=Math.max(0,timeLeft)+"s";t.classList.toggle("low",timeLeft<=15)}
 function renderQuestion(){
@@ -142,7 +189,7 @@ function renderQuestion(){
  var first=box.querySelector("button");if(first)first.focus({preventScroll:true});
 }
 function answer(choice,btn){
- if(locked)return;locked=true;
+ if(locked)return;locked=true;playSound("click");
  var q=order[idx],correct=choice===q.answer;
  answers.push({title:q.title,picked:choice,answer:q.answer,correct:correct});
  $("choices").querySelectorAll("button").forEach(function(b){
@@ -151,12 +198,13 @@ function answer(choice,btn){
   else if(b===btn)b.classList.add("wrong");
  });
  var fb=$("feedback");
- if(correct){fb.textContent="Correct! Nice work.";fb.className="feedback good"}
- else{timeLeft=Math.max(0,timeLeft-PENALTY);renderTimer();fb.textContent="Wrong — −"+PENALTY+"s. The answer was: "+q.answer;fb.className="feedback bad"}
+ if(correct){playSound("correct");fb.textContent="Correct! Nice work.";fb.className="feedback good"}
+ else{playSound("wrong");playSound("penalty");timeLeft=Math.max(0,timeLeft-PENALTY);renderTimer();fb.textContent="Wrong — −"+PENALTY+"s. The answer was: "+q.answer;fb.className="feedback bad"}
  $("progressBar").style.width=((idx+1)/order.length*100)+"%";
  setTimeout(function(){if(timeLeft<=0){finish();return}idx++;if(idx>=order.length)finish();else renderQuestion()},correct?750:1400);
 }
 function finish(){
+ if(finished)return;finished=true;
  clearInterval(timerId);
  var correct=answers.filter(function(a){return a.correct}).length;
  var score=Math.max(0,timeLeft);
@@ -171,6 +219,9 @@ function finish(){
   d.appendChild(p);review.appendChild(d);
  });
  show("endScreen");
+ playSound("finish");
+ var prevBest=getScores().reduce(function(m,s){return Math.max(m,s.score||0)},0);
+ if(score>0&&score>=prevBest)playSound("highscore");
 }
 function getScores(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
 function renderScores(){
@@ -180,6 +231,14 @@ function renderScores(){
  $("noScores").hidden=scores.length>0;
 }
 function openScores(){renderScores();show("scoresScreen")}
+renderSoundBtn();
+$("soundBtn").addEventListener("click",function(){
+ soundOn=!soundOn;
+ try{localStorage.setItem(SOUND_KEY,soundOn?"on":"off")}catch(e){}
+ renderSoundBtn();
+ if(soundOn)playSound("click");
+});
+["viewScoresBtn","scoresBtn2","backBtn","clearScoresBtn"].forEach(function(id){$(id).addEventListener("click",function(){playSound("click")})});
 $("startBtn").addEventListener("click",start);
 $("againBtn").addEventListener("click",start);
 $("viewScoresBtn").addEventListener("click",openScores);
@@ -190,7 +249,7 @@ $("saveForm").addEventListener("submit",function(e){
  e.preventDefault();
  var scores=getScores();
  scores.push({initials:($("initials").value.trim().toUpperCase()||"YOU"),score:Math.max(0,timeLeft),date:new Date().toISOString()});
- localStorage.setItem(KEY,JSON.stringify(scores));$("initials").value="";openScores();
+ localStorage.setItem(KEY,JSON.stringify(scores));$("initials").value="";playSound("click");openScores();
 });
 document.addEventListener("keydown",function(e){
  if($("quizScreen").hidden||locked)return;
